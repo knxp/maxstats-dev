@@ -1,0 +1,59 @@
+@model MaxStatsDev.Models.TeamViewModel
+
+<h1>@Model.Team?.Name - ESEA Stats Overview</h1>
+<img src="@Model.Team?.Avatar" alt="Team Avatar" />
+<table class="table">
+    <tr><th>Wins</th><td>@(int.TryParse(Model.Stats?.Lifetime?.Wins, out int wins) ? wins : 0)</td></tr>
+    <tr><th>Losses</th><td>@(int.TryParse(Model.Stats?.Lifetime?.Losses, out int losses) ? losses : 0)</td></tr>
+    <tr><th>Win Rate</th><td>@(double.TryParse(Model.Stats?.Lifetime?.WinRatePercent, out double winRate) ? $"{winRate}%" : "0%")</td></tr>
+    <tr><th>Average K/D</th><td>@(double.TryParse(Model.Stats?.Lifetime?.AverageKDRatio, out double kd) ? kd.ToString("F2") : "0")</td></tr>
+    <tr><th>Total Matches</th><td>@(int.TryParse(Model.Stats?.Lifetime?.TotalMatches, out int total) ? total : 0)</td></tr>
+</table>
+
+<h2>ESEA Aggregated Stats</h2>
+@if (Model.EseaAggregated != null)
+{
+    <table class="table">
+        <tr><th>Total Matches</th><td>@Model.EseaAggregated.TotalMatches</td></tr>
+        <tr><th>Wins</th><td>@Model.EseaAggregated.Wins</td></tr>
+        <tr><th>Losses</th><td>@Model.EseaAggregated.Losses</td></tr>
+        <tr><th>Win Rate</th><td>@Model.EseaAggregated.WinRate:P2</td></tr>
+        <tr><th>Average Kills</th><td>@Model.EseaAggregated.AverageKills:F2</td></tr>
+        <tr><th>Average Deaths</th><td>@Model.EseaAggregated.AverageDeaths:F2</td></tr>
+        <tr><th>Average K/D Ratio</th><td>@Model.EseaAggregated.AverageKDRatio:F2</td></tr>
+    </table>
+}
+else
+{
+    <p>No ESEA data available.</p>
+}
+
+<h3>Map Statistics</h3>
+@if (Model.Stats?.Segments != null && Model.Stats.Segments.Any())
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Map</th>
+                <th>Wins</th>
+                <th>Matches</th>
+                <th>Win Rate %</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var map in Model.Stats.Segments)
+            {
+                <tr>
+                    <td>@map.Label</td>
+                    <td>@(int.TryParse(map.Stats?.Wins, out int mapWins) ? mapWins : 0)</td>
+                    <td>@(int.TryParse(map.Stats?.Matches, out int mapMatches) ? mapMatches : 0)</td>
+                    <td>@(double.TryParse(map.Stats?.WinRatePercent, out double mapWinRate) ? mapWinRate.ToString("F1") : "0")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>No map statistics available.</p>
+}

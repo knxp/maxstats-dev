@@ -1,0 +1,28 @@
+# Notes
+
+This is a notes file for the MaxStatsDev project.
+
+## TODO
+- Get a valid Faceit API key from https://developers.faceit.com/
+- Update appsettings.Development.json with the real API key
+- Implement proper aggregation in AggregateEsea method
+- Add properties to MatchStats and TeamStats models based on Faceit API responses
+- Add null checks in views
+- Add logging to the service
+- Handle rate limiting in API calls
+
+## Bugs Fixed
+- Nullable reference types in models
+- Missing namespaces and usings
+- Incomplete service methods
+- Routing issues
+- Configuration loading
+- Error view model mismatch
+
+## Project Structure
+- Controllers: TeamController
+- Models: TeamDetails, Player, TeamStats, TeamViewModel, MatchStats, Match, ErrorViewModel
+- Services: FaceitApiService
+- Views: Home/Index, Team/Overview, Shared/Error
+
+
