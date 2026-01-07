@@ -1,5 +1,3 @@
-namespace MaxStatsDev.Models;
-
 public class EseaStats
 {
     public int TotalMatches { get; set; }
@@ -9,5 +7,4 @@ public class EseaStats
     public double AverageKills { get; set; }
     public double AverageDeaths { get; set; }
     public double AverageKDRatio { get; set; }
-    // Add more as needed
 }

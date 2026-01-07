@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using System.Net.Http;
 using System.Text.Json;
 using MaxStatsDev.Models;
+using Microsoft.Extensions.Logging;
 
 namespace MaxStatsDev.Services;
 
@@ -12,20 +13,20 @@ public class FaceitApiService
     private readonly IMemoryCache _cache;
     private readonly string _apiKey;
     private readonly string _baseUrl;
-    private readonly string _eseaHubId;
     private readonly int _cacheMinutes;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly ILogger<FaceitApiService> _logger;
 
-    public FaceitApiService(IHttpClientFactory clientFactory, IMemoryCache cache, IConfiguration config)
+    public FaceitApiService(IHttpClientFactory clientFactory, IMemoryCache cache, IConfiguration config, ILogger<FaceitApiService> logger)
     {
         _httpClient = clientFactory.CreateClient();
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {config["Faceit:ApiKey"] ?? "YOUR_API_KEY_HERE"}");
         _apiKey = config["Faceit:ApiKey"] ?? throw new ArgumentNullException("Faceit:ApiKey");
         _baseUrl = config["Faceit:BaseUrl"] ?? throw new ArgumentNullException("Faceit:BaseUrl");
-        _eseaHubId = config["Faceit:EseaHubId"] ?? "default";
         _cacheMinutes = int.Parse(config["Faceit:CacheMinutes"] ?? "10");
         _cache = cache;
         _jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        _logger = logger;
     }
 
     public async Task<TeamDetails?> GetTeamDetailsAsync(string teamId)
@@ -63,50 +64,37 @@ public class FaceitApiService
         return stats;
     }
 
-    public async Task<List<MatchWithStats>> GetEseaMatchesAndStatsAsync(string teamId)
+    public async Task<List<Competition>> GetEseaCompetitionsAsync()
     {
-        // Search for recent matches of the team
-        string searchUrl = $"{_baseUrl}/search/matches?team={teamId}&limit=20&sort=-created_at";
-        var searchResponse = await _httpClient.GetAsync(searchUrl);
-        if (searchResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+        string cacheKey = "esea_competitions";
+        if (!_cache.TryGetValue(cacheKey, out List<Competition>? competitions))
         {
-            return new List<MatchWithStats>();  // No matches found
-        }
-        searchResponse.EnsureSuccessStatusCode();
-        var json = await searchResponse.Content.ReadAsStringAsync();
-        var searchResult = JsonSerializer.Deserialize<SearchResult>(json, _jsonOptions);
-        var matches = searchResult?.Items ?? new List<Match>();
-
-        if (matches.Count == 0)
-        {
-            return new List<MatchWithStats>();
-        }
-
-        // Parallel fetch stats (efficiency: Task.WhenAll prevents sequential waits)
-        var tasks = matches.Where(m => m.MatchId != null).Select(async m =>
-        {
-            var stats = await GetMatchStatsAsync(m.MatchId!);
-            return new MatchWithStats { Match = m, Stats = stats };
-        }).ToArray();
-        var results = await Task.WhenAll(tasks);
-        return results.ToList();
-    }
-
-    private async Task<MatchStats?> GetMatchStatsAsync(string matchId)
-    {
-        // Cache per match
-        string cacheKey = $"match_stats_{matchId}";
-        if (!_cache.TryGetValue(cacheKey, out MatchStats? stats))
-        {
-            var response = await _httpClient.GetAsync($"{_baseUrl}/matches/{matchId}/stats");
+            var response = await _httpClient.GetAsync($"{_baseUrl}/competitions?name=ESEA&type=competition&limit=100");
             response.EnsureSuccessStatusCode();
             var json = await response.Content.ReadAsStringAsync();
-            stats = JsonSerializer.Deserialize<MatchStats>(json, _jsonOptions);
-            if (stats != null)
-            {
-                _cache.Set(cacheKey, stats, TimeSpan.FromMinutes(_cacheMinutes));
-            }
+            var data = JsonSerializer.Deserialize<CompetitionsResponse>(json, _jsonOptions);
+            competitions = data?.Items ?? new List<Competition>();
+            _cache.Set(cacheKey, competitions, TimeSpan.FromHours(24)); // Cache for 24 hours
         }
-        return stats;
+        return competitions;
+    }
+
+    public async Task<List<Match>> GetMatchesForCompetitionAsync(string teamId, string competitionId)
+    {
+        var matches = new List<Match>();
+        int offset = 0;
+        const int limit = 100;
+        while (true)
+        {
+            var response = await _httpClient.GetAsync($"{_baseUrl}/matches?entityId={teamId}&competitionId={competitionId}&limit={limit}&offset={offset}");
+            response.EnsureSuccessStatusCode();
+            var json = await response.Content.ReadAsStringAsync();
+            var data = JsonSerializer.Deserialize<MatchesResponse>(json, _jsonOptions);
+            var batch = data?.Items ?? new List<Match>();
+            matches.AddRange(batch);
+            if (batch.Count < limit) break;
+            offset += limit;
+        }
+        return matches;
     }
 } 

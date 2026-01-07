@@ -1,28 +1,17 @@
 # Notes
 
-This is a notes file for the MaxStatsDev project.
-
-## TODO
-- Get a valid Faceit API key from https://developers.faceit.com/
-- Update appsettings.Development.json with the real API key
-- Implement proper aggregation in AggregateEsea method
-- Add properties to MatchStats and TeamStats models based on Faceit API responses
-- Add null checks in views
-- Add logging to the service
-- Handle rate limiting in API calls
-
-## Bugs Fixed
-- Nullable reference types in models
-- Missing namespaces and usings
-- Incomplete service methods
-- Routing issues
-- Configuration loading
-- Error view model mismatch
-
-## Project Structure
-- Controllers: TeamController
-- Models: TeamDetails, Player, TeamStats, TeamViewModel, MatchStats, Match, ErrorViewModel
-- Services: FaceitApiService
-- Views: Home/Index, Team/Overview, Shared/Error
 
 
+http://localhost:5176/284754a9-9696-46cb-b43f-81b9108c2a8a/
+
+
+
+What's next:
+
+Design -
+All fonts on the page should be in this one: https://www.fontzillion.com/fonts/538fonts/homestile
+1. We dont need a home page or page bar at the top. This is designed to be a single page to show the team stats for whatever team is searched
+2. I want it to be a dark mode asthetic. I want the background to be a the color of the faceit page color: https://www.faceit.com/en/teams/284754a9-9696-46cb-b43f-81b9108c2a8a
+3. when a team is searched - I want it to load to a page with the team profile photo in the top left with the name beside it
+4. We need a filter by ESEA Season. We should show the overall wins, win% and map wins and % and this should always show under the team
+but we need a filter by season below it, a dropdown with season # selection. And when the season is selected only show the stats for that season

@@ -1,27 +1,42 @@
 @model MaxStatsDev.Models.TeamViewModel
 
-<h1>@Model.Team?.Name - ESEA Stats Overview</h1>
-<img src="@Model.Team?.Avatar" alt="Team Avatar" />
-<table class="table">
-    <tr><th>Wins</th><td>@(int.TryParse(Model.Stats?.Lifetime?.Wins, out int wins) ? wins : 0)</td></tr>
-    <tr><th>Losses</th><td>@(int.TryParse(Model.Stats?.Lifetime?.Losses, out int losses) ? losses : 0)</td></tr>
-    <tr><th>Win Rate</th><td>@(double.TryParse(Model.Stats?.Lifetime?.WinRatePercent, out double winRate) ? $"{winRate}%" : "0%")</td></tr>
-    <tr><th>Average K/D</th><td>@(double.TryParse(Model.Stats?.Lifetime?.AverageKDRatio, out double kd) ? kd.ToString("F2") : "0")</td></tr>
-    <tr><th>Total Matches</th><td>@(int.TryParse(Model.Stats?.Lifetime?.TotalMatches, out int total) ? total : 0)</td></tr>
-</table>
+<div class="row align-items-center mb-4 mt-5">
+    <div class="col-auto">
+        <img src="@Model.Team?.Avatar" alt="Team Avatar" class="img-fluid rounded" style="max-width: 100px;" />
+    </div>
+    <div class="col">
+        <h1 class="mb-0">@Model.Team?.Name</h1>
+    </div>
+</div>
 
-<h2>ESEA Aggregated Stats</h2>
-@if (Model.EseaAggregated != null)
+@if (Model.Stats?.Lifetime != null)
 {
-    <table class="table">
-        <tr><th>Total Matches</th><td>@Model.EseaAggregated.TotalMatches</td></tr>
-        <tr><th>Wins</th><td>@Model.EseaAggregated.Wins</td></tr>
-        <tr><th>Losses</th><td>@Model.EseaAggregated.Losses</td></tr>
-        <tr><th>Win Rate</th><td>@Model.EseaAggregated.WinRate:P2</td></tr>
-        <tr><th>Average Kills</th><td>@Model.EseaAggregated.AverageKills:F2</td></tr>
-        <tr><th>Average Deaths</th><td>@Model.EseaAggregated.AverageDeaths:F2</td></tr>
-        <tr><th>Average K/D Ratio</th><td>@Model.EseaAggregated.AverageKDRatio:F2</td></tr>
-    </table>
+    <div class="row text-center mb-4">
+        <div class="col-3">
+            <div class="bg-dark p-1 rounded">
+                <h5 style="font-size: 1.5rem;">Total Matches</h5>
+                <p style="font-size: 2rem;" class="mb-0">@(int.TryParse(Model.Stats.Lifetime.TotalMatches, out int total) ? total : 0)</p>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="bg-dark p-1 rounded">
+                <h5 style="font-size: 1.5rem;">Wins</h5>
+                <p style="font-size: 2rem;" class="mb-0">@(int.TryParse(Model.Stats.Lifetime.Wins, out int wins) ? wins : 0)</p>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="bg-dark p-1 rounded">
+                <h5 style="font-size: 1.5rem;">Losses</h5>
+                <p style="font-size: 2rem;" class="mb-0">@((int.TryParse(Model.Stats.Lifetime.TotalMatches, out int total2) ? total2 : 0) - (int.TryParse(Model.Stats.Lifetime.Wins, out int wins2) ? wins2 : 0))</p>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="bg-dark p-1 rounded">
+                <h5 style="font-size: 1.5rem;">Win Rate</h5>
+                <p style="font-size: 2rem;" class="mb-0">@(double.TryParse(Model.Stats.Lifetime.WinRatePercent, out double winRate) ? $"{winRate}%" : "0%")</p>
+            </div>
+        </div>
+    </div>
 }
 else
 {
@@ -31,7 +46,7 @@ else
 <h3>Map Statistics</h3>
 @if (Model.Stats?.Segments != null && Model.Stats.Segments.Any())
 {
-    <table class="table">
+    <table class="table table-dark rounded">
         <thead>
             <tr>
                 <th>Map</th>
@@ -56,4 +71,32 @@ else
 else
 {
     <p>No map statistics available.</p>
+}
+
+<h3>Filter by ESEA Season</h3>
+<select id="seasonFilter" class="form-select mb-3">
+    <option value="">All Seasons</option>
+    @for (int i = 47; i <= 56; i++)
+    {
+        <option value="@i">ESEA Season @i</option>
+    }
+</select>
+
+<div id="seasonStats">
+    <!-- Season-specific stats will be loaded here -->
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#seasonFilter').change(function() {
+                var season = $(this).val();
+                if (season) {
+                    $('#seasonStats').html('<p>Season-specific data is not available through the API at this time.</p>');
+                } else {
+                    $('#seasonStats').html('');
+                }
+            });
+        });
+    </script>
 }
